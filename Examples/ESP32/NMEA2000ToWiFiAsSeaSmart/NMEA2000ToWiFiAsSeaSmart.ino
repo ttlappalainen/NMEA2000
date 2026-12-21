@@ -43,6 +43,14 @@ const unsigned long ReceiveMessages[] PROGMEM={/*126992L,*/ // System time
                                               130306L, // Wind
                                               0};
 
+// Some ESP32 variants omit LED_BUILTIN or define it without a pin number.
+#ifdef LED_BUILTIN
+constexpr int BoardLedPin(int pin = -1) { return pin; }
+const int LedPin = BoardLedPin(LED_BUILTIN);
+#else
+const int LedPin = -1;
+#endif
+
 // Forward declarations
 void LedOn(unsigned long OnTime);
 void UpdateLedState();
@@ -65,7 +73,7 @@ void ResetWiFiSettingsOnNvs() {
 void setup() {
   if ( ResetWiFiSettings ) ResetWiFiSettingsOnNvs();
 
-  pinMode(LED_BUILTIN, OUTPUT);
+  if ( LedPin>=0 ) pinMode(LedPin, OUTPUT);
   Serial.begin(115200);
 
   Serial.print("Connecting to ");
@@ -160,15 +168,17 @@ unsigned long TurnLedOnTime=millis()+LedBlinkTime;
 
 //*****************************************************************************
 void LedOn(unsigned long OnTime) {
-  digitalWrite(LED_BUILTIN, HIGH);
+  if ( LedPin<0 ) return;
+  digitalWrite(LedPin, HIGH);
   TurnLedOffTime=millis()+OnTime;
   TurnLedOnTime=0;
 }
 
 //*****************************************************************************
 void UpdateLedState() {
+  if ( LedPin<0 ) return;
   if ( TurnLedOffTime>0 && TurnLedOffTime<millis() ) {
-    digitalWrite(LED_BUILTIN, LOW);
+    digitalWrite(LedPin, LOW);
     TurnLedOffTime=0;
     TurnLedOnTime=millis()+LedBlinkTime;
   }
