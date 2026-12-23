@@ -855,3 +855,31 @@ TEST_CASE("PGN127507 preserves unavailable equalization time")
   int index = 4;
   REQUIRE(msg.Get2ByteUInt(index) == 0xffff);
 }
+
+TEST_CASE("GetBuf moves the index past the bytes it reads")
+{
+  tN2kMsg msg;
+  const uint8_t data[] = {1, 2, 3, 4, 5, 6, 7, 8};
+  msg.SetPGN(130900L);
+  msg.AddBuf(data, sizeof(data));
+
+  uint8_t first[3] = {0}, second[2] = {0};
+  int index = 0;
+  REQUIRE(msg.GetBuf(first, sizeof(first), index));
+  REQUIRE(index == 3);
+  REQUIRE(first[2] == 3);
+  REQUIRE(msg.GetBuf(second, sizeof(second), index));
+  REQUIRE(index == 5);
+  REQUIRE(second[0] == 4);
+  REQUIRE(second[1] == 5);
+  REQUIRE(msg.GetByte(index) == 6);
+
+  // Without a buffer the bytes are skipped.
+  REQUIRE(msg.GetBuf(0, 1, index));
+  REQUIRE(index == 7);
+
+  // More bytes than there are left: nothing is copied.
+  REQUIRE_FALSE(msg.GetBuf(second, sizeof(second), index));
+  REQUIRE(second[0] == 4);
+  REQUIRE(index == msg.DataLen);
+}
